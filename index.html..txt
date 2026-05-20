@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Derivatives in Malaysian Agrotechnology</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Chart.js for visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans p-4 max-w-4xl mx-auto">
+
+    <header class="mb-6 border-b border-gray-200 pb-4">
+        <h1 class="text-2xl font-bold text-emerald-700">Oil Palm Growth Rate Analysis</h1>
+        <p class="text-sm text-gray-600 font-medium">Application of Derivatives in Agrotechnology</p>
+    </header>
+
+    <!-- Bioscience Scenario & Formulas -->
+    <section class="grid md:grid-cols-2 gap-4 mb-6">
+        <div class="bg-white p-4 rounded-xl shadow-xs border border-gray-100">
+            <h2 class="text-lg font-semibold text-emerald-800 mb-2">The Bioscience Problem</h2>
+            <p class="text-sm text-gray-600 leading-relaxed mb-2">
+                In Malaysian oil palm management, tracking the **Absolute Growth Rate (AGR)** helps optimize fertilizer application schedules. 
+                The total biomass follows a sigmoidal curve. By finding the derivative, we find exactly how many grams of biomass the seedling gains per day.
+            </p>
+            <p class="text-xs text-gray-500 italic">
+                Data parameters adapted from: *Malaysian Palm Oil Board (MPOB) Growth Modeling Reports*.
+            </p>
+        </div>
+
+        <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+            <h2 class="text-lg font-semibold text-emerald-800 mb-2">Mathematical Models</h2>
+            <div class="space-y-3 font-mono text-xs">
+                <div>
+                    <span class="block font-bold text-gray-700">Biomass Function f(x):</span>
+                    <span class="text-emerald-700">f(x) = 500 / (1 + e^(-0.04 * (x - 100)))</span>
+                    <span class="block text-[10px] text-gray-500">Where x = Days After Planting, f(x) = Biomass (g)</span>
+                </div>
+                <div>
+                    <span class="block font-bold text-gray-700">Derivative f'(x) [Growth Rate]:</span>
+                    <span class="text-amber-700">f'(x) = (20 * e^(-0.04 * (x - 100))) / (1 + e^(-0.04 * (x - 100)))^2</span>
+                    <span class="block text-[10px] text-gray-500">Yields the exact growth speed (g/day) at day x.</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Graph -->
+    <section class="bg-white p-4 rounded-xl shadow-xs border border-gray-100 mb-6">
+        <h2 class="text-base font-semibold mb-2">Click anywhere on the chart line to analyze that day:</h2>
+        <div class="relative h-64 w-full">
+            <canvas id="growthChart"></canvas>
+        </div>
+    </section>
+
+    <!-- Dynamic Output Panel -->
+    <section id="outputPanel" class="bg-gray-900 text-white p-4 rounded-xl hidden transition-all duration-300">
+        <h3 class="text-sm font-bold tracking-wider uppercase text-emerald-400 mb-2">Analysis Results</h3>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm mb-3">
+            <div>
+                <span class="text-gray-400 block text-xs">Time Elapsed:</span>
+                <span id="outDay" class="font-bold text-lg">0</span> Days
+            </div>
+            <div>
+                <span class="text-gray-400 block text-xs">Current Biomass f(x):</span>
+                <span id="outBiomass" class="font-bold text-lg text-emerald-300">0</span> g
+            </div>
+            <div>
+                <span class="text-gray-400 block text-xs">Growth Rate f'(x):</span>
+                <span id="outRate" class="font-bold text-lg text-amber-400">0</span> g/day
+            </div>
+        </div>
+        <div class="border-t border-gray-800 pt-2 text-xs text-gray-300">
+            <span class="font-bold text-emerald-400">Simple explanation:</span> <span id="outExplain">Click the graph line to see interpretation.</span>
+        </div>
+    </section>
+
+    <script>
+        // Generate dataset based on the formulas
+        const labels = [];
+        const biomassData = [];
+        const rateData = [];
+
+        for (let x = 0; x <= 200; x += 5) {
+            labels.push(x);
+            
+            // f(x) Logistic Growth Formula
+            const fx = 500 / (1 + Math.exp(-0.04 * (x - 100)));
+            biomassData.push(fx);
+
+            // f'(x) Derivative Formula
+            const expTerm = Math.exp(-0.04 * (x - 100));
+            const fPrimeX = (20 * expTerm) / Math.pow(1 + expTerm, 2);
+            rateData.push(fPrimeX);
+        }
+
+        // Setup Chart.js
+        const ctx = document.getElementById('growthChart').getContext('2d');
+        const growthChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Seedling Biomass f(x) (grams)',
+                        data: biomassData,
+                        borderColor: '#059669',
+                        borderWidth: 2,
+                        yAxisID: 'y',
+                        tension: 0.1,
+                        pointRadius: 1,
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: "Growth Rate f'(x) (g/day)",
+                        data: rateData,
+                        borderColor: '#d97706',
+                        borderWidth: 1.5,
+                        borderDash: [4, 4],
+                        yAxisID: 'y1',
+                        tension: 0.1,
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { boxWidth: 12, font: { size: 10 } } }
+                },
+                scales: {
+                    x: { 
+                        title: { display: true, text: 'Days After Planting', font: { size: 10 } }
+                    },
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: { display: true, text: 'Total Biomass (g)', font: { size: 10 } }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        grid: { drawOnChartArea: false },
+                        title: { display: true, text: 'Rate of Change (g/day)', font: { size: 10 } }
+                    }
+                },
+                onClick: (e) => {
+                    const points = growthChart.getElementsAtEventForMode(e, 'nearest', { intersect: false, axis: 'x' }, true);
+                    if (points.length) {
+                        const index = points[0].index;
+                        const day = labels[index];
+                        const biomass = biomassData[index];
+                        const rate = rateData[index];
+                        updateAnalysis(day, biomass, rate);
+                    }
+                }
+            }
+        });
+
+        // Simple calculation and explanation updates
+        function updateAnalysis(day, biomass, rate) {
+            document.getElementById('outputPanel').classList.remove('hidden');
+            document.getElementById('outDay').innerText = day;
+            document.getElementById('outBiomass').innerText = biomass.toFixed(1);
+            document.getElementById('outRate').innerText = rate.toFixed(2);
+
+            let explanation = "";
+            if (day < 60) {
+                explanation = "The seedling is establishing roots. Growth speed is slow but accelerating.";
+            } else if (day >= 60 && day <= 130) {
+                explanation = `Peak vegetative phase. On Day ${day}, the plant is working at maximum efficiency, adding ${rate.toFixed(2)} grams today. Ideal time for nitrogen fertilizer input.`;
+            } else {
+                explanation = "The growth rate is slowing down because the plant is reaching mature canopy stability.";
+            }
+            document.getElementById('outExplain').innerText = explanation;
+        }
+    </script>
+</body>
+</html>
